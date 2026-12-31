@@ -32,7 +32,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to the content
           </a>
           <Header />
-          <main id="content" className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+          <main
+            id="content"
+            className="mx-auto max-w-5xl px-4 pt-8 pb-28 sm:py-12"
+          >
             {children}
           </main>
         </Providers>

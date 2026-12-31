@@ -13,6 +13,7 @@ const policy = [
   "img-src 'self' data: blob: https:",
   // The browser sends pictures straight to Cloudflare R2.
   `connect-src 'self' ${api} ${api.replace(/^http/, "ws")} https://*.r2.cloudflarestorage.com`,
+  "frame-src https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -30,11 +31,15 @@ const headers = [
 ];
 
 const nextConfig: NextConfig = {
-  // Every page is built once and served as a file. What differs between people is loaded by
-  // the browser from the API, so Vercel does almost nothing.
+  // Pages are the same for everybody. What differs between people is loaded by the browser
+  // from the API, so Vercel does almost nothing.
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // A profile is at /@handle. No handle can ever be the name of a page.
+  rewrites: async () => [
+    { source: "/@:handle", destination: "/profile/:handle" },
+  ],
   headers: async () => [{ source: "/:path*", headers }],
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },

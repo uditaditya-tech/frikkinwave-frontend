@@ -3,40 +3,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef } from "react";
 import { api } from "@/api/client";
+import { IMAGE_TYPES, imageRequest, putFile, Unusable } from "@/api/upload";
 import { Avatar } from "@/ui/avatar";
 import type { Profile } from "./draft";
 import { profileKey } from "./queries";
-
-const TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-type ImageType = (typeof TYPES)[number];
-const MOST = 10 * 1024 * 1024;
-
-class Unusable extends Error {}
-
-/** Storage is sometimes busy for a moment. Sending the same file again is harmless. */
-async function put(
-  url: string,
-  headers: Record<string, string>,
-  file: File,
-): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const response = await fetch(url, {
-        method: "PUT",
-        headers,
-        body: file,
-        signal: AbortSignal.timeout(60_000),
-      });
-      if (response.ok) return;
-      if (response.status < 500)
-        throw new Unusable("The picture was not accepted.");
-    } catch (error) {
-      if (error instanceof Unusable) throw error;
-    }
-    if (attempt === 3) throw new Error("storage");
-    await new Promise((done) => setTimeout(done, attempt * 1000));
-  }
-}
 
 /** The browser sends the file straight to storage. It is shown once it has been checked. */
 export function Picture({ profile }: { profile: Profile }) {
@@ -45,22 +15,14 @@ export function Picture({ profile }: { profile: Profile }) {
   const profile_id = profile.id;
   const sending = useMutation({
     mutationFn: async (file: File) => {
-      if (!TYPES.includes(file.type as ImageType)) {
-        throw new Unusable("Choose a JPEG, PNG or WebP picture.");
-      }
-      if (file.size > MOST)
-        throw new Unusable("That picture is larger than 10 MB.");
-      const body = {
-        content_type: file.type as ImageType,
-        size_bytes: file.size,
-      };
+      const body = imageRequest(file);
       const path = { profile_id };
       const link = await api(
         "post",
         "/v1/profiles/{profile_id}/avatar-uploads",
         { path, body },
       );
-      await put(link.upload_url, link.headers, file);
+      await putFile(link, file);
       await api(
         "post",
         "/v1/profiles/{profile_id}/avatar-uploads/{upload_id}/complete",
@@ -109,7 +71,7 @@ export function Picture({ profile }: { profile: Profile }) {
         <input
           id={id}
           type="file"
-          accept={TYPES.join()}
+          accept={IMAGE_TYPES.join()}
           disabled={isBusy}
           onChange={(event) => {
             const file = event.target.files?.[0];

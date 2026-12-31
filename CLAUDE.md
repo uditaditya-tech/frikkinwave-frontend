@@ -12,6 +12,9 @@ The plan, the status and the decisions are in the backend repository, next to th
 - Every call goes through `api()` in `src/api/client.ts`. Branch on `code`, never on text.
 - Never edit `src/api/schema`. Change `backend.json` and run `npm run contracts`.
 - Text from users and news is untrusted: no `dangerouslySetInnerHTML`, and links only to `https:`.
+- What people search for stays after the `#` in the address, where no server sees it.
+- Searches cost money: ask when somebody presses a button, not for every letter.
+- Likes and followers are counted a moment later. After a change, adjust the number shown and do not ask again.
 - Colours and fonts only from `src/app/globals.css`. Loud type is for names and titles.
 - Everything works with a keyboard and on a phone. Errors are said in words, at their field.
 - Next.js keeps a page alive, hidden, after people leave it. Decide what it should forget.

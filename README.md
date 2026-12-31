@@ -10,6 +10,8 @@ browser ----> this site (Vercel): pages, scripts and fonts, the same for everybo
    +--------> the API: everything about people, with the cookies of the session
    |
    +--------> Cloudflare R2: pictures
+   |
+   +--------> YouTube: only after somebody presses play
 ```
 
 The site has no server code of its own and holds no secrets.
@@ -49,5 +51,9 @@ no longer fits is then a type error.
 - `src/app`: one folder for each address
 - `src/api`: asking the API, and keeping the session alive
 - `src/shell`: the frame around pages, who is signed in, and as which profile they act
-- `src/profiles`: the form for creating and editing, and pictures
+- `src/profiles`: public pages, the form for creating and editing, pictures and videos
+- `src/social`: posts, comments, likes and follows
+- `src/feed`, `src/search`, `src/concerts`, `src/opportunities` (auditions and jams)
 - `src/ui`: buttons, fields and other pieces. Colours and fonts are in `src/app/globals.css`
+
+A profile is at `/@handle`, which `next.config.ts` turns into `src/app/profile/[handle]`.

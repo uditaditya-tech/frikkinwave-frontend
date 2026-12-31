@@ -31,3 +31,23 @@ export function SignedIn({
   }
   return <Loading what="your profiles" />;
 }
+
+/** A page where you act as one of your profiles. Without any, you create the first. */
+export function ActingAs({
+  children,
+}: {
+  children: (acting: Mine) => ReactNode;
+}) {
+  return <SignedIn>{() => <WithProfile>{children}</WithProfile>}</SignedIn>;
+}
+
+function WithProfile({ children }: { children: (acting: Mine) => ReactNode }) {
+  const me = useMe();
+  const router = useRouter();
+  const acting = me.state === "signed-in" ? me.acting : undefined;
+  const isNew = me.state === "signed-in" && !me.acting;
+  useEffect(() => {
+    if (isNew) router.replace("/new"); // nothing works without a profile
+  }, [isNew, router]);
+  return acting ? children(acting) : <Loading what="your first profile" />;
+}

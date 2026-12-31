@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { signOut } from "@/api/client";
 import { sessionChanged } from "@/api/session";
@@ -18,6 +19,7 @@ export function Header() {
         <Link href="/" className="shrink-0 font-loud text-2xl sm:text-3xl">
           Frikkinwave
         </Link>
+        {me.state === "signed-in" && me.acting && <Navigation />}
         {me.state === "visitor" && (
           <ButtonLink href="/sign-in">Sign in</ButtonLink>
         )}
@@ -26,6 +28,37 @@ export function Header() {
         )}
       </div>
     </header>
+  );
+}
+
+const PLACES = [
+  { href: "/", label: "Feed" },
+  { href: "/search", label: "Search" },
+  { href: "/create", label: "Post" },
+];
+
+/** In the header, and on a phone at the bottom, where the thumb is. */
+function Navigation() {
+  const here = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-10 border-ink border-t-2 bg-paper pb-[env(safe-area-inset-bottom)] sm:static sm:mr-auto sm:border-0 sm:pb-0"
+    >
+      <ul className="flex">
+        {PLACES.map(({ href, label }) => (
+          <li key={href} className="flex-1 sm:flex-none">
+            <Link
+              href={href}
+              aria-current={here === href ? "page" : undefined}
+              className="flex min-h-14 items-center justify-center px-4 font-medium underline-offset-4 hover:underline aria-[current]:bg-mustard sm:min-h-11"
+            >
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -115,6 +148,11 @@ function Switcher({
           </>
         )}
         <div className="border-ink border-t-2">
+          {acting && (
+            <Link href={`/@${acting.handle}`} onClick={close} className={entry}>
+              Your page as {acting.display_name}
+            </Link>
+          )}
           <Link href="/you" onClick={close} className={entry}>
             Your profiles
           </Link>

@@ -14,6 +14,11 @@ test("no page is wider than the screen, whatever the name", async ({
     "/you",
     "/new",
     `/you/${made.id}`,
+    `/@${made.handle}`,
+    "/",
+    "/create",
+    "/search",
+    "/jams/new",
     "/nothing-here",
     "/sign-in",
   ]) {

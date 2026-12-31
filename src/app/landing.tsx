@@ -1,8 +1,3 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useMe } from "@/shell/me";
 import { ButtonLink } from "@/ui/button";
 
 const REASONS = [
@@ -20,14 +15,7 @@ const REASONS = [
   ],
 ];
 
-/** For visitors. Whoever is signed in goes on to their own page. */
-export function Landing() {
-  const me = useMe();
-  const router = useRouter();
-  useEffect(() => {
-    if (me.state === "signed-in") router.replace("/you");
-  }, [me.state, router]);
-
+export function Landing({ isKnown }: { isKnown: boolean }) {
   return (
     <div className="flex flex-col gap-12">
       <section className="relative overflow-hidden border-2 border-ink bg-red px-6 py-14 text-card sm:px-12 sm:py-24">
@@ -45,9 +33,7 @@ export function Landing() {
             Frikkinwave is where musicians, bands, rehearsal rooms and venues
             find each other.
           </p>
-          {me.state !== "signed-in" && (
-            <ButtonLink href="/sign-in">Join with Google</ButtonLink>
-          )}
+          {isKnown && <ButtonLink href="/sign-in">Join with Google</ButtonLink>}
         </div>
       </section>
       <ul className="grid gap-8 sm:grid-cols-3">

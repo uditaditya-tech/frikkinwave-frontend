@@ -1,27 +1,15 @@
 "use client";
 
-import {
-  type FormEvent,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-import { Refused } from "@/api/client";
+import { type ReactNode, useState } from "react";
+import { explain } from "@/api/explain";
 import { KINDS } from "@/shell/kinds";
 import { Button } from "@/ui/button";
 import { Checkbox, Select, TextArea, TextField } from "@/ui/field";
 import { Notice } from "@/ui/notice";
 import { Picker } from "@/ui/picker";
+import { useForm } from "@/ui/use-form";
 import { COUNTRIES } from "./countries";
-import {
-  check,
-  type Draft,
-  fromApi,
-  type Skill,
-  suggestHandle,
-  type Wrong,
-} from "./draft";
+import { check, type Draft, fromApi, type Skill, suggestHandle } from "./draft";
 import { useCatalog } from "./queries";
 
 const SKILLS: Skill[] = [
@@ -37,19 +25,10 @@ const NAMES = {
   venue: "Name",
 };
 
-/** What went wrong with the whole form, in words for people. */
-function explain(error: Error): ReactNode {
-  if (!(error instanceof Refused))
-    return "Something went wrong here. Try again.";
-  if (error.code === "musician_exists")
-    return "You already have a musician profile.";
-  if (error.code === "musician_required")
-    return "Create your musician profile first.";
-  if (error.code === "offline" || error.status >= 500) {
-    return "Frikkinwave can’t be reached right now. Nothing is lost: try again in a moment.";
-  }
-  return error.message || "That was not accepted.";
-}
+const REFUSED = {
+  musician_exists: "You already have a musician profile.",
+  musician_required: "Create your musician profile first.",
+};
 
 /** One form for creating and for editing. The page decides what saving means. */
 export function ProfileForm({
@@ -70,76 +49,24 @@ export function ProfileForm({
   problem?: ReactNode;
   onEdit?: () => void;
 }) {
-  const [draft, setDraft] = useState(start);
-  const [wrong, setWrong] = useState<Wrong>({});
   const [ownHandle, setOwnHandle] = useState(!isNew);
-  const form = useRef<HTMLFormElement>(null);
-  const isSending = useRef(false);
   const catalog = useCatalog();
+  const { draft, wrong, isWrong, set, props, text, tick } = useForm({
+    start,
+    check,
+    save,
+    error,
+    onEdit,
+    fromApi: (refused) =>
+      refused.code === "handle_taken"
+        ? { handle: "Somebody else has this one" }
+        : fromApi(refused.errors),
+  });
   const { kind } = draft;
   const isPlace = kind === "jampad" || kind === "venue";
 
-  function set<K extends keyof Draft>(name: K, value: Draft[K]) {
-    setDraft((before) => ({ ...before, [name]: value }));
-    onEdit?.();
-    setWrong(({ [name]: _, ...others }) => others);
-  }
-  const text = (name: Exclude<keyof Draft, "genres" | "instruments">) => ({
-    name,
-    value: String(draft[name]),
-    error: wrong[name],
-    onChange: (event: { target: { value: string } }) =>
-      set(name, event.target.value as never),
-  });
-  const tick = (
-    name:
-      | "share"
-      | "show_past_members"
-      | "accepts_join_requests"
-      | "is_address_public",
-  ) => ({
-    name,
-    checked: draft[name],
-    onChange: (event: { target: { checked: boolean } }) =>
-      set(name, event.target.checked),
-  });
-
-  useEffect(() => {
-    if (!(error instanceof Refused)) return;
-    if (error.code === "handle_taken")
-      setWrong({ handle: "Somebody else has this one" });
-    else if (error.errors.length) setWrong(fromApi(error.errors));
-  }, [error]);
-
-  // To the first field that needs attention, so nobody has to look for it.
-  useEffect(() => {
-    if (Object.keys(wrong).length) {
-      form.current
-        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-        ?.focus();
-    }
-  }, [wrong]);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    // `saving` arrives a moment after the click, and a second click can be faster.
-    if (isSending.current) return;
-    const found = check(draft);
-    setWrong(found);
-    if (Object.keys(found).length > 0) return;
-    isSending.current = true;
-    await save(draft).catch(() => {}); // `error` says what went wrong
-    isSending.current = false;
-  }
-
-  const isAtField = Object.keys(wrong).length > 0;
   return (
-    <form
-      ref={form}
-      onSubmit={submit}
-      noValidate
-      className="flex max-w-xl flex-col gap-6"
-    >
+    <form {...props} className="flex max-w-xl flex-col gap-6">
       <TextField
         label={NAMES[kind]}
         maxLength={80}
@@ -341,8 +268,8 @@ export function ProfileForm({
           {...tick("share")}
         />
       )}
-      {(problem || (error && !isAtField)) && (
-        <Notice>{problem ?? explain(error as Error)}</Notice>
+      {(problem || (error && !isWrong)) && (
+        <Notice>{problem ?? explain(error as Error, REFUSED)}</Notice>
       )}
       <div>
         <Button type="submit" kind="loud" busy={saving}>

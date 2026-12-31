@@ -13,10 +13,12 @@ import {
 import { ProfileForm } from "@/profiles/form";
 import { Picture } from "@/profiles/picture";
 import { profileKey, useProfile } from "@/profiles/queries";
+import { EditVideos } from "@/profiles/videos";
 import { KINDS } from "@/shell/kinds";
 import { SignedIn } from "@/shell/signed-in";
 import { Button, ButtonLink } from "@/ui/button";
 import { Loading, Notice } from "@/ui/notice";
+import { Stale } from "@/ui/stale";
 
 export function EditProfile() {
   const { id } = useParams<{ id: string }>();
@@ -115,23 +117,21 @@ function Edit({ profile }: { profile: Profile }) {
         onEdit={() => saving.isSuccess && reset()}
         problem={
           isOld && (
-            <>
-              <p className="mb-3">
-                Somebody changed this profile while you were editing, so nothing
-                was saved. Load their version, then make your changes again.
-              </p>
-              <Button onClick={() => loading.mutate()} busy={loading.isPending}>
-                Load their version
-              </Button>
-              {loading.isError && (
-                <p className="mt-3">That did not work. Try again.</p>
-              )}
-            </>
+            <Stale
+              what="profile"
+              load={loading.mutate}
+              loading={loading.isPending}
+              failed={loading.isError}
+            />
           )
         }
       />
       {saving.isSuccess && <Notice kind="good">Saved.</Notice>}
-      <div>
+      {profile.type === "musician" && <EditVideos musician={profile.id} />}
+      <div className="flex flex-wrap gap-6">
+        <ButtonLink href={`/@${profile.handle}`} kind="quiet">
+          See your page
+        </ButtonLink>
         <ButtonLink href="/you" kind="quiet">
           Back to your profiles
         </ButtonLink>

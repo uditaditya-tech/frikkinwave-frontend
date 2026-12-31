@@ -1,10 +1,15 @@
 import { API } from "@/config";
 import type { paths as Auth } from "./schema/auth";
+import type { paths as Concert } from "./schema/concert";
+import type { paths as Feed } from "./schema/feed";
+import type { paths as Opportunity } from "./schema/opportunity";
 import type { paths as Profile } from "./schema/profile";
+import type { paths as Search } from "./schema/search";
+import type { paths as Social } from "./schema/social";
 import { hasSession, keepSession, refreshSession } from "./session";
 
 // Each part of the site adds the APIs it uses.
-type Paths = Auth & Profile;
+type Paths = Auth & Profile & Social & Feed & Concert & Opportunity & Search;
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Has<M extends Method> = {
   [P in keyof Paths]: Paths[P] extends Record<M, { responses: unknown }>
@@ -22,20 +27,27 @@ export type Answer<P extends keyof Paths, M extends Method> =
     ? Good<R>[keyof Good<R>]
     : never;
 
-type Part<O, K extends string> = O extends { parameters: { [_ in K]: infer V } }
-  ? V
-  : undefined;
+type Parameters<O> = O extends { parameters: infer P } ? P : unknown;
 type Sent<O> = O extends {
   requestBody: { content: { "application/json": infer B } };
 }
-  ? B
-  : undefined;
-type Need<K extends string, V> = [V] extends [undefined]
-  ? unknown
-  : { [_ in K]: V };
-type Options<O> = Need<"path", Part<O, "path">> &
-  Need<"query", Part<O, "query">> &
-  Need<"body", Sent<O>> & { acting?: string; signal?: AbortSignal };
+  ? { body: B }
+  : unknown;
+/** What the operation must have is needed here, and what it can have is allowed. */
+type Need<O, K extends string> =
+  Parameters<O> extends { [_ in K]: infer V }
+    ? { [_ in K]: V }
+    : Parameters<O> extends { [_ in K]?: infer V }
+      ? { [_ in K]?: V }
+      : unknown;
+type Acting<O> =
+  Parameters<O> extends { header: { "X-Acting-Profile-Id": string } }
+    ? { acting: string }
+    : { acting?: string };
+type Options<O> = Need<O, "path"> &
+  Need<O, "query"> &
+  Sent<O> &
+  Acting<O> & { signal?: AbortSignal };
 
 type Problem = {
   title: string;

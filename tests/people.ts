@@ -56,6 +56,7 @@ export async function ask<T>(
   method: string,
   path: string,
   body?: unknown,
+  acting?: string,
 ): Promise<T> {
   const response = await fetch(API + path, {
     method,
@@ -63,12 +64,13 @@ export async function ask<T>(
       Cookie: `access_token=${account.access_token}; csrf_token=${account.csrf_token}`,
       "X-CSRF-Token": account.csrf_token,
       "Content-Type": "application/json",
+      ...(acting ? { "X-Acting-Profile-Id": acting } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok)
     throw new Error(`${method} ${path}: ${await response.text()}`);
-  return (await response.json()) as T;
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
 export type Made = {
@@ -114,3 +116,58 @@ export const test = base.extend<{ account: Account; signedIn: Page }>({
   },
 });
 export { expect };
+
+/** What is on the page that is open now. Next.js keeps the ones before it, hidden. */
+export function visible(page: Page, text: string | RegExp) {
+  return page.getByText(text).filter({ visible: true });
+}
+
+/** Everybody else who is signed in, each in a browser of their own. */
+export async function another(
+  page: Page,
+): Promise<{ page: Page; account: Account }> {
+  const browser = page.context().browser();
+  if (!browser) throw new Error("no browser");
+  const context = await browser.newContext();
+  const account = makeAccount();
+  await signIn(context, account);
+  await context.addInitScript(() =>
+    localStorage.setItem("session_renewed_at", String(Date.now())),
+  );
+  return { page: await context.newPage(), account };
+}
+
+export const VENUE = {
+  venue: { address: "12 Test Road", lat: 28.6, lng: 77.2 },
+};
+export const JAMPAD = {
+  jampad: {
+    area: "Hauz Khas",
+    address: "4 Secret Lane",
+    lat: 28.55,
+    lng: 77.2,
+  },
+};
+
+/** Services hear of a new profile from each other a moment later. */
+export async function eventually<T>(work: () => Promise<T>): Promise<T> {
+  for (let left = 40; ; left--) {
+    try {
+      return await work();
+    } catch (error) {
+      if (left === 0) throw error;
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  }
+}
+
+/** Social hears of a concert a moment later too. Until then nobody can like it. */
+export async function waitForSocial(
+  account: Account,
+  acting: Made,
+  concert: string,
+): Promise<void> {
+  await eventually(() =>
+    ask(account, "PUT", `/v1/follows/concert/${concert}`, undefined, acting.id),
+  );
+}

@@ -2,37 +2,21 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "@/api/client";
 import { blank, type Draft, type Kind, toCreate } from "@/profiles/draft";
 import { ProfileForm } from "@/profiles/form";
 import { profileKey } from "@/profiles/queries";
+import { Fresh } from "@/shell/fresh";
 import { KINDS } from "@/shell/kinds";
 import { actAs, type Mine } from "@/shell/me";
 import { SignedIn } from "@/shell/signed-in";
 
 export function NewProfile() {
-  // Next.js keeps a page alive after people leave it. What somebody began to write should be
-  // there when they come back, but not the form of a profile that exists by now.
-  const [round, setRound] = useState(0);
-  const isMade = useRef(false);
-  useLayoutEffect(
-    () => () => {
-      if (isMade.current) setRound((before) => before + 1);
-      isMade.current = false;
-    },
-    [],
-  );
   return (
     <SignedIn>
       {(profiles) => (
-        <Choose
-          key={round}
-          profiles={profiles}
-          onMade={() => {
-            isMade.current = true;
-          }}
-        />
+        <Fresh>{(done) => <Choose profiles={profiles} onMade={done} />}</Fresh>
       )}
     </SignedIn>
   );
