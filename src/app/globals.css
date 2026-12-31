@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/* The look, in one place: a gig poster. Paper, ink, hard edges, one loud red. */
+@theme {
+  --color-*: initial;
+  --color-paper: #f4ede0;
+  --color-card: #fffaf0;
+  --color-ink: #1b1714;
+  --color-soft: #5c5249;
+  --color-red: #c7321b;
+  --color-red-dark: #9e2513;
+  --color-mustard: #e9b949;
+  --color-teal: #2f6f73;
+  --color-line: #cfc4b0;
+
+  /* Loud type is for names and titles only. Everything else stays calm. */
+  --font-loud: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+  --font-calm: var(--font-inter), system-ui, sans-serif;
+
+  --radius-*: initial;
+  --shadow-*: initial;
+  --shadow-print: 4px 4px 0 0 var(--color-ink);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-calm);
+    overflow-wrap: anywhere; /* names can be one long word */
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-loud);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary,
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"])) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+
+  /* !important because it has to win over every class. */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      animation: none !important;
+      /* biome-ignore lint/complexity/noImportantStyles: see above */
+      transition: none !important;
+    }
+  }
+}

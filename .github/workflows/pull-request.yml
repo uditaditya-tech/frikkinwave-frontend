@@ -1,0 +1,67 @@
+name: Pull request
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  code:
+    name: Types, style and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - name: The types are those of the backend commit in backend.json
+        run: npm run contracts && test -z "$(git status --porcelain src/api/schema)"
+      - run: npm run build
+
+  journeys:
+    name: Journeys on the real backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: site }
+      - id: backend
+        run: jq -r '"repository=\(.repository)\ncommit=\(.commit)"' site/backend.json >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ steps.backend.outputs.repository }}
+          ref: ${{ steps.backend.outputs.commit }}
+          path: backend
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { working-directory: backend }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: uv sync --locked && make up
+        working-directory: backend
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+        working-directory: site
+      - run: npm test
+        working-directory: site
+        env: { BACKEND_DIR: ../backend }
+      - name: Show logs of the backend
+        if: failure()
+        run: docker compose logs --tail 60 gateway auth profile
+        working-directory: backend
