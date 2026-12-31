@@ -60,7 +60,7 @@ test("when a picture cannot be sent, no half post is left behind", async ({
   await page.getByLabel("Words").fill("Two pictures");
   await page.getByRole("button", { name: "Post", exact: true }).click();
 
-  await expect(visible(page, "The picture was not accepted.")).toBeVisible();
+  await expect(visible(page, "The file was not accepted.")).toBeVisible();
   // Each file to its own link: the API answers in the order it was asked.
   expect(sent.sort((one, two) => one.name.localeCompare(two.name))).toEqual([
     { name: "a", bytes: 100 },

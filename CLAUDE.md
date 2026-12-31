@@ -15,6 +15,9 @@ The plan, the status and the decisions are in the backend repository, next to th
 - What people search for stays after the `#` in the address, where no server sees it.
 - Searches cost money: ask when somebody presses a button, not for every letter.
 - Likes and followers are counted a moment later. After a change, adjust the number shown and do not ask again.
+- Alerts and chat: the connection only says that something is new. What counts is what the API lists, so fetch after every reconnect.
+- A declined jam or message is never shown to whoever asked. The API hides it: do not hint at it either.
+- PDF links are private: ask for one when somebody presses, and never keep or log it.
 - Colours and fonts only from `src/app/globals.css`. Loud type is for names and titles.
 - Everything works with a keyboard and on a phone. Errors are said in words, at their field.
 - Next.js keeps a page alive, hidden, after people leave it. Decide what it should forget.

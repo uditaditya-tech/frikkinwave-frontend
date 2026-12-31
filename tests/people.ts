@@ -17,9 +17,9 @@ export type Account = {
 };
 
 /** A new account, made by Auth's own command for tests. Nobody can sign in as it. */
-export function makeAccount(): Account {
+export function makeAccount(chosen?: number): Account {
   // Far from the numbers that load tests and the demo use.
-  const number = randomInt(3_000_000_000_000, 4_000_000_000_000);
+  const number = chosen ?? randomInt(3_000_000_000_000, 4_000_000_000_000);
   const command =
     "compose exec -T auth service fake-users --count 1 --output /dev/stdout --first";
   const line = execFileSync("docker", [...command.split(" "), String(number)], {
@@ -125,11 +125,11 @@ export function visible(page: Page, text: string | RegExp) {
 /** Everybody else who is signed in, each in a browser of their own. */
 export async function another(
   page: Page,
+  account = makeAccount(),
 ): Promise<{ page: Page; account: Account }> {
   const browser = page.context().browser();
   if (!browser) throw new Error("no browser");
   const context = await browser.newContext();
-  const account = makeAccount();
   await signIn(context, account);
   await context.addInitScript(() =>
     localStorage.setItem("session_renewed_at", String(Date.now())),
@@ -148,6 +148,9 @@ export const JAMPAD = {
     lng: 77.2,
   },
 };
+
+/** Whom the local settings let decide about reports. Everybody shares this one account. */
+export const MODERATOR = 1_000_000_000_000;
 
 /** Services hear of a new profile from each other a moment later. */
 export async function eventually<T>(work: () => Promise<T>): Promise<T> {

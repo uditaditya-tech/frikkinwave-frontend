@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { api, signOut } from "@/api/client";
 import { sessionChanged } from "@/api/session";
 import { countryName } from "@/profiles/countries";
+import { Blocked } from "@/requests/block";
 import { KINDS } from "@/shell/kinds";
 import { actAs, type Mine, useMe } from "@/shell/me";
 import { SignedIn } from "@/shell/signed-in";
@@ -38,6 +39,7 @@ function Profiles({ profiles }: { profiles: Mine[] }) {
           <Card key={one.id} profile={one} />
         ))}
       </ul>
+      <BlockedHere />
       <Account />
     </div>
   );
@@ -74,6 +76,12 @@ function Card({ profile }: { profile: Mine }) {
   );
 }
 
+function BlockedHere() {
+  const me = useMe();
+  const acting = me.state === "signed-in" ? me.acting : undefined;
+  return acting ? <Blocked key={acting.id} acting={acting} /> : null;
+}
+
 function Account() {
   const account = useQuery({
     queryKey: ["account"],
@@ -100,6 +108,9 @@ function Account() {
         Other devices may keep working for up to 15 minutes.
       </p>
       {leaving.isError && <Notice>That did not work. Try again.</Notice>}
+      <ButtonLink href="/you/delete" kind="quiet">
+        Delete your account
+      </ButtonLink>
     </section>
   );
 }

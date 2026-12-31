@@ -3,10 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/api/client";
 import { explain } from "@/api/explain";
+import { Report } from "@/moderation/report";
 import { Person, useName } from "@/profiles/names";
+import { Button } from "@/ui/button";
 import { Confirm } from "@/ui/confirm";
 import { Load } from "@/ui/load";
 import { Notice } from "@/ui/notice";
@@ -35,7 +37,8 @@ export function PostPage() {
 
 function Shown({ post }: { post: Post }) {
   const author = useName(post.author_profile_id);
-  const { acting } = useActing();
+  const { acting, ask } = useActing();
+  const [isReporting, setReporting] = useState(false);
   const router = useRouter();
   const queries = useQueryClient();
   const isMine = acting === post.author_profile_id;
@@ -90,6 +93,24 @@ function Shown({ post }: { post: Post }) {
           </div>
         )}
       </article>
+      {!isMine && isOut && (
+        <div>
+          {isReporting ? (
+            <Report
+              kind="post"
+              id={post.id}
+              onClose={() => setReporting(false)}
+            />
+          ) : (
+            <Button
+              kind="quiet"
+              onClick={() => (acting ? setReporting(true) : ask())}
+            >
+              Report this post
+            </Button>
+          )}
+        </div>
+      )}
       {isMine && (
         <div>
           <Confirm

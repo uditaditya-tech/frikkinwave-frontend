@@ -13,6 +13,8 @@ import { Load } from "@/ui/load";
 import { Notice } from "@/ui/notice";
 import { useTitle } from "@/ui/title";
 import { closes } from "@/ui/when";
+import { Received } from "./applications";
+import { Apply } from "./apply";
 import { type Opportunity, WORDS } from "./draft";
 
 export function useOpportunity(id: string) {
@@ -97,6 +99,13 @@ function Shown({ opportunity }: { opportunity: Opportunity }) {
           {closing.isError && <Notice>{explain(closing.error)}</Notice>}
         </div>
       )}
+      {isMine && (
+        <Received
+          opportunity={opportunity.id}
+          acting={opportunity.author_profile_id}
+        />
+      )}
+      {!isMine && isOpen && <Apply opportunity={opportunity} />}
     </div>
   );
 }

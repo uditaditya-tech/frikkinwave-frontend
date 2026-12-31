@@ -92,9 +92,7 @@ test("the session is renewed before it ends, once for all tabs", async ({
       },
     });
   });
-  await page.goto("/nothing-here");
-  // Until this page has asked for everything. Otherwise it renews too, and is left meanwhile.
-  await expect(page.getByRole("banner").getByRole("button")).toBeVisible();
+  await page.goto("/icon.svg"); // of the same site, but asks the API for nothing
   await page.evaluate(() =>
     localStorage.setItem(
       "session_renewed_at",

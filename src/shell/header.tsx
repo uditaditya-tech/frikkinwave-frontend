@@ -4,6 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { useLive } from "@/alerts/live";
+import { useAlerts } from "@/alerts/queries";
 import { signOut } from "@/api/client";
 import { sessionChanged } from "@/api/session";
 import { Avatar } from "@/ui/avatar";
@@ -35,25 +37,48 @@ const PLACES = [
   { href: "/", label: "Feed" },
   { href: "/search", label: "Search" },
   { href: "/create", label: "Post" },
+  { href: "/messages", label: "Messages" },
+  { href: "/alerts", label: "Alerts" },
 ];
 
 /** In the header, and on a phone at the bottom, where the thumb is. */
 function Navigation() {
   const here = usePathname();
+  useLive();
+  const { pages, all } = useAlerts();
+  const unread = pages?.[0].unread_count ?? 0;
+  const hasMail = all?.some(
+    (one) => !one.read && one.subject_type === "conversation",
+  );
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-ink border-t-2 bg-paper pb-[env(safe-area-inset-bottom)] sm:static sm:mr-auto sm:border-0 sm:pb-0"
+      className="fixed inset-x-0 bottom-0 z-10 border-ink border-t-2 bg-paper pb-[env(safe-area-inset-bottom)] md:static md:mr-auto md:border-0 md:pb-0"
     >
       <ul className="flex">
         {PLACES.map(({ href, label }) => (
-          <li key={href} className="flex-1 sm:flex-none">
+          <li key={href} className="flex-1 md:flex-none">
             <Link
               href={href}
-              aria-current={here === href ? "page" : undefined}
-              className="flex min-h-14 items-center justify-center px-4 font-medium underline-offset-4 hover:underline aria-[current]:bg-mustard sm:min-h-11"
+              aria-current={
+                here === href || (href !== "/" && here.startsWith(`${href}/`))
+                  ? "page"
+                  : undefined
+              }
+              className="relative flex min-h-14 items-center justify-center gap-1.5 whitespace-nowrap px-1 font-medium text-sm underline-offset-4 hover:underline aria-[current]:bg-mustard md:min-h-11 md:px-3 md:text-base"
             >
               {label}
+              {href === "/messages" && hasMail && (
+                <span className="absolute top-2 right-1 size-2.5 rounded-full bg-red md:static">
+                  <span className="sr-only">new</span>
+                </span>
+              )}
+              {href === "/alerts" && unread > 0 && (
+                <span className="absolute top-0.5 right-0 min-w-5 rounded-full bg-red px-1 text-center text-card text-xs leading-5 md:static">
+                  {unread > 99 ? "99+" : unread}
+                  <span className="sr-only"> new</span>
+                </span>
+              )}
             </Link>
           </li>
         ))}
@@ -153,6 +178,9 @@ function Switcher({
               Your page as {acting.display_name}
             </Link>
           )}
+          <Link href="/requests" onClick={close} className={entry}>
+            Requests and applications
+          </Link>
           <Link href="/you" onClick={close} className={entry}>
             Your profiles
           </Link>

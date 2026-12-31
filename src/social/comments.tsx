@@ -8,6 +8,7 @@ import {
 import { type FormEvent, useRef, useState } from "react";
 import { type Answer, api } from "@/api/client";
 import { explain } from "@/api/explain";
+import { Report } from "@/moderation/report";
 import { NameOf, useName } from "@/profiles/names";
 import { Avatar } from "@/ui/avatar";
 import { Button } from "@/ui/button";
@@ -171,7 +172,8 @@ function One({
   mayDelete: boolean;
   onDone: () => Promise<void>;
 }) {
-  const { acting } = useActing();
+  const { acting, ask } = useActing();
+  const [isReporting, setReporting] = useState(false);
   const author = useName(comment.author_profile_id);
   const deleting = useMutation({
     mutationFn: async () => {
@@ -203,6 +205,23 @@ function One({
           >
             Delete<span className="sr-only"> this comment</span>
           </button>
+        )}
+        {acting !== comment.author_profile_id && (
+          <button
+            type="button"
+            aria-expanded={isReporting}
+            onClick={() => (acting ? setReporting(!isReporting) : ask())}
+            className="ml-4 min-h-8 text-sm text-soft underline underline-offset-4 first-of-type:ml-0"
+          >
+            Report<span className="sr-only"> this comment</span>
+          </button>
+        )}
+        {isReporting && (
+          <Report
+            kind="comment"
+            id={comment.id}
+            onClose={() => setReporting(false)}
+          />
         )}
         {deleting.isError && (
           <p role="alert" className="text-red-dark text-sm">

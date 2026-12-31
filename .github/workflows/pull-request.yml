@@ -63,5 +63,5 @@ jobs:
         env: { BACKEND_DIR: ../backend }
       - name: Show logs of the backend
         if: failure()
-        run: docker compose logs --tail 60 gateway auth profile social concert opportunity feed-api search-api
+        run: docker compose logs --tail 60 gateway auth profile social concert opportunity feed-api search-api live notify-worker chat
         working-directory: backend

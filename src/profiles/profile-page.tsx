@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { api } from "@/api/client";
 import { ConcertCard } from "@/concerts/card";
 import { WORDS } from "@/opportunities/draft";
+import { Relations } from "@/requests/relations";
 import { KINDS } from "@/shell/kinds";
 import { useMe } from "@/shell/me";
 import { PostCard } from "@/social/post";
@@ -20,7 +21,8 @@ import { useTitle } from "@/ui/title";
 import { closes } from "@/ui/when";
 import { countryName } from "./countries";
 import type { Profile } from "./draft";
-import { NameOf, Person } from "./names";
+import { Members } from "./members";
+import { NameOf } from "./names";
 import { Videos } from "./videos";
 
 export function ProfilePage() {
@@ -74,9 +76,10 @@ function Shown({ profile }: { profile: Profile }) {
               <ButtonLink href={`/you/${profile.id}`}>Edit</ButtonLink>
             )}
           </div>
+          <Relations profile={profile} />
         </div>
       </header>
-      {band && <Members band={profile.id} showsPast={band.show_past_members} />}
+      {band && <Members band={profile} />}
       {(band || venue) && <Concerts profile={profile} />}
       {(band || musician) && <Open profile={profile} />}
       {musician && <Videos musician={profile.id} />}
@@ -188,63 +191,6 @@ function Rates({ jampad }: { jampad: NonNullable<Profile["jampad"]> }) {
         <p>Room for {jampad.capacity.toLocaleString("en")}</p>
       )}
     </section>
-  );
-}
-
-function Members({ band, showsPast }: { band: string; showsPast: boolean }) {
-  return (
-    <section>
-      <h2 className="mb-4 text-2xl">Members</h2>
-      <MemberList band={band} state="active" />
-      {showsPast && (
-        <>
-          <h3 className="mt-6 mb-3 font-medium">They played here before</h3>
-          <MemberList band={band} state="past" />
-        </>
-      )}
-    </section>
-  );
-}
-
-function MemberList({
-  band,
-  state,
-}: {
-  band: string;
-  state: "active" | "past";
-}) {
-  const members = useInfiniteQuery({
-    queryKey: ["members", band, state],
-    queryFn: ({ pageParam, signal }) =>
-      api("get", "/v1/bands/{band_id}/members", {
-        path: { band_id: band },
-        query: { state, cursor: pageParam },
-        signal,
-      }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
-  });
-  const all = members.data?.pages.flatMap((page) => page.items);
-  if (members.isError && !all) return <Failed again={members.refetch} />;
-  return (
-    <>
-      {all?.length === 0 && <p className="text-soft">Nobody.</p>}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {all?.map((one) => (
-          <li key={`${one.musician.id} ${one.joined_at}`} className="min-w-0">
-            <Person profile={one.musician}>
-              {[
-                one.instruments.map((each) => each.name).join(", "),
-                state === "active" && one.is_admin && "admin",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Person>
-          </li>
-        ))}
-      </ul>
-      <Pages list={members} />
-    </>
   );
 }
 

@@ -1,15 +1,26 @@
 import { API } from "@/config";
 import type { paths as Auth } from "./schema/auth";
+import type { paths as Chat } from "./schema/chat";
 import type { paths as Concert } from "./schema/concert";
 import type { paths as Feed } from "./schema/feed";
+import type { paths as Moderation } from "./schema/moderation";
+import type { paths as Notification } from "./schema/notification";
 import type { paths as Opportunity } from "./schema/opportunity";
 import type { paths as Profile } from "./schema/profile";
 import type { paths as Search } from "./schema/search";
 import type { paths as Social } from "./schema/social";
 import { hasSession, keepSession, refreshSession } from "./session";
 
-// Each part of the site adds the APIs it uses.
-type Paths = Auth & Profile & Social & Feed & Concert & Opportunity & Search;
+type Paths = Auth &
+  Profile &
+  Social &
+  Moderation &
+  Feed &
+  Concert &
+  Opportunity &
+  Search &
+  Notification &
+  Chat;
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Has<M extends Method> = {
   [P in keyof Paths]: Paths[P] extends Record<M, { responses: unknown }>

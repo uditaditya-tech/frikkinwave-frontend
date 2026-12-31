@@ -8,8 +8,9 @@ the plan and the decisions.
 browser ----> this site (Vercel): pages, scripts and fonts, the same for everybody
    |
    +--------> the API: everything about people, with the cookies of the session
+   |            and two open connections: alerts always, chat while reading messages
    |
-   +--------> Cloudflare R2: pictures
+   +--------> Cloudflare R2: pictures and PDFs
    |
    +--------> YouTube: only after somebody presses play
 ```
@@ -54,6 +55,13 @@ no longer fits is then a type error.
 - `src/profiles`: public pages, the form for creating and editing, pictures and videos
 - `src/social`: posts, comments, likes and follows
 - `src/feed`, `src/search`, `src/concerts`, `src/opportunities` (auditions and jams)
+- `src/alerts`: the list, and the stream that says when something is new
+- `src/chat`: messages, and the connection they arrive through
+- `src/requests`: band invites, jam invites and blocking
+- `src/moderation`: reporting, and the page where moderators decide
 - `src/ui`: buttons, fields and other pieces. Colours and fonts are in `src/app/globals.css`
+
+Moderators decide at `/moderation`. No link leads there, and everybody else gets "not found".
+Who is one is a setting of the backend, `MODERATOR_USER_IDS`.
 
 A profile is at `/@handle`, which `next.config.ts` turns into `src/app/profile/[handle]`.

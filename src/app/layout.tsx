@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Header />
           <main
             id="content"
-            className="mx-auto max-w-5xl px-4 pt-8 pb-28 sm:py-12"
+            className="mx-auto max-w-5xl px-4 pt-8 pb-28 sm:pt-12 md:pb-12"
           >
             {children}
           </main>

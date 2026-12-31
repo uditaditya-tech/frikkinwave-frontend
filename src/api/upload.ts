@@ -32,7 +32,7 @@ export async function putFile(
       });
       if (response.ok) return;
       if (response.status < 500)
-        throw new Unusable("The picture was not accepted.");
+        throw new Unusable("The file was not accepted.");
     } catch (error) {
       if (error instanceof Unusable) throw error;
     }
