@@ -44,6 +44,11 @@ export function Landing({ isKnown }: { isKnown: boolean }) {
           </li>
         ))}
       </ul>
+      <p className="border-ink border-t-2 pt-4">
+        <ButtonLink href="/privacy" kind="quiet">
+          Privacy
+        </ButtonLink>
+      </p>
     </div>
   );
 }

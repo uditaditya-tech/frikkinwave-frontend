@@ -164,6 +164,34 @@ test("when the servers are off, every page says so and opens by itself later", a
   await expect(dark).toBeHidden();
 });
 
+test("somebody who signs in can read first what is stored", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "What we store" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Privacy" }),
+  ).toBeVisible();
+});
+
+test("everybody can read about privacy while the servers are off", async ({
+  page,
+}) => {
+  const title = page.getByRole("heading", { level: 1, name: "Privacy" });
+  await page.route(`${API}/**`, (route) => route.abort());
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "The stage is dark" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(title).toBeVisible();
+  await page.reload();
+  await expect(title).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The stage is dark" }),
+  ).toBeHidden();
+});
+
 test("when the servers go away, what somebody is writing stays", async ({
   signedIn: page,
   account,
