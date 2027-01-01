@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { API } from "@/config";
@@ -53,7 +54,13 @@ export function SignIn() {
       </a>
       <p className="text-soft text-sm">
         We learn your email address from Google and show it to nobody. We never
-        see your password.
+        see your password.{" "}
+        <Link
+          href="/privacy"
+          className="underline underline-offset-4 hover:decoration-2"
+        >
+          What we store
+        </Link>
       </p>
     </>
   );

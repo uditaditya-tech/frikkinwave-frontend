@@ -58,13 +58,16 @@ export function Curtain({ children }: { children: ReactNode }) {
           </Notice>
         </div>
       )}
-      {reach === "off" ? <Dark /> : children}
+      {reach === "off" ? <Dark>{children}</Dark> : children}
     </>
   );
 }
 
-function Dark() {
-  const isHome = usePathname() === "/";
+function Dark({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  // It needs no server, and people must always be able to read it.
+  if (path === "/privacy") return children;
+  const isHome = path === "/";
   const Title = isHome ? "h2" : "h1";
   return (
     <div className="flex flex-col gap-12">
