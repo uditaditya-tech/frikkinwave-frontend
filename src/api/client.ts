@@ -1,4 +1,5 @@
 import { API } from "@/config";
+import { answered, look } from "./reach";
 import type { paths as Auth } from "./schema/auth";
 import type { paths as Chat } from "./schema/chat";
 import type { paths as Concert } from "./schema/concert";
@@ -126,22 +127,30 @@ async function send(
 ): Promise<Response> {
   const limit = AbortSignal.timeout(PATIENCE);
   try {
-    return await fetch(address(path, options.path ?? {}, options.query ?? {}), {
-      method: method.toUpperCase(),
-      credentials: "include",
-      headers: {
-        ...(method === "get" ? {} : csrf()),
-        ...(options.body === undefined
-          ? {}
-          : { "Content-Type": "application/json" }),
-        ...(options.acting ? { "X-Acting-Profile-Id": options.acting } : {}),
+    const response = await fetch(
+      address(path, options.path ?? {}, options.query ?? {}),
+      {
+        method: method.toUpperCase(),
+        credentials: "include",
+        headers: {
+          ...(method === "get" ? {} : csrf()),
+          ...(options.body === undefined
+            ? {}
+            : { "Content-Type": "application/json" }),
+          ...(options.acting ? { "X-Acting-Profile-Id": options.acting } : {}),
+        },
+        body:
+          options.body === undefined ? undefined : JSON.stringify(options.body),
+        signal: options.signal
+          ? AbortSignal.any([options.signal, limit])
+          : limit,
       },
-      body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal ? AbortSignal.any([options.signal, limit]) : limit,
-    });
+    );
+    answered();
+    return response;
   } catch (error) {
     if (options.signal?.aborted) throw error;
+    look(); // the servers, or only this request?
     throw new Refused(OFFLINE);
   }
 }

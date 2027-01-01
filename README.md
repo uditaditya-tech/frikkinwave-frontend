@@ -51,7 +51,8 @@ no longer fits is then a type error.
 
 - `src/app`: one folder for each address
 - `src/api`: asking the API, and keeping the session alive
-- `src/shell`: the frame around pages, who is signed in, and as which profile they act
+- `src/shell`: the frame around pages, who is signed in, and as which profile they act,
+  and what everybody sees while the servers are off (`curtain.tsx`)
 - `src/profiles`: public pages, the form for creating and editing, pictures and videos
 - `src/social`: posts, comments, likes and follows
 - `src/feed`, `src/search`, `src/concerts`, `src/opportunities` (auditions and jams)

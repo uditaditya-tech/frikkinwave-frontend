@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Anton, Inter } from "next/font/google";
+import { Curtain } from "@/shell/curtain";
 import { Header } from "@/shell/header";
 import { Providers } from "@/shell/providers";
 import "./globals.css";
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             id="content"
             className="mx-auto max-w-5xl px-4 pt-8 pb-28 sm:pt-12 md:pb-12"
           >
-            {children}
+            <Curtain>{children}</Curtain>
           </main>
         </Providers>
       </body>

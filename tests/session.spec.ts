@@ -136,3 +136,52 @@ test("when the API is down, the page says so and can try again", async ({
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Asha Test" })).toBeVisible();
 });
+
+test("when the servers are off, every page says so and opens by itself later", async ({
+  page,
+}) => {
+  await page.route(`${API}/**`, (route) => route.abort());
+  await page.goto("/");
+  const dark = page.getByRole("heading", { name: "The stage is dark" });
+  await expect(dark).toBeVisible();
+  // A new visitor still learns what this is, but is not sent to a sign-in that is not there.
+  await expect(
+    page.getByRole("heading", { name: "Your next band is looking for you" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Google/ })).toBeHidden();
+
+  await page.goto("/sign-in");
+  await expect(dark).toBeVisible();
+  await expect(page.getByRole("link", { name: /Google/ })).toBeHidden();
+  const again = page.getByRole("button", { name: "Look again" });
+  await again.click();
+  await expect(page.getByRole("button", { name: "Looking …" })).toBeHidden();
+  await expect(again).toBeVisible();
+
+  await page.unroute(`${API}/**`);
+  await again.click();
+  await expect(page.getByRole("link", { name: /Google/ })).toBeVisible();
+  await expect(dark).toBeHidden();
+});
+
+test("when the servers go away, what somebody is writing stays", async ({
+  signedIn: page,
+  account,
+}) => {
+  const { id } = await makeProfile(account, "musician", "Asha Test");
+  await page.goto(`/you/${id}`);
+  const name = page.getByLabel("Your name");
+  await name.fill("The Long Way Home");
+  await page.route(`${API}/**`, (route) => route.abort());
+  await page.getByRole("button", { name: /save/i }).first().click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "nothing can be saved" }),
+  ).toBeVisible();
+  await expect(name).toHaveValue("The Long Way Home");
+  await page.unroute(`${API}/**`);
+  await page.getByRole("button", { name: "Look again" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "nothing can be saved" }),
+  ).toBeHidden();
+  await expect(name).toHaveValue("The Long Way Home");
+});
